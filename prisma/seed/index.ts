@@ -1,74 +1,141 @@
 import 'dotenv/config';
-import { PrismaClient } from '../../src/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../src/generated/prisma/client';
+import { Role } from '../../src/generated/prisma/enums';
+import bcrypt from 'bcrypt';
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
-const prisma = new PrismaClient({ adapter });
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL!,
+});
 
-async function main() {
-  console.log('🌱 Mulai melakukan seeding data...');
+const prisma = new PrismaClient({
+  adapter,
+});
 
-  // Seed Example 1
-  const example1 = await prisma.example.upsert({
-    where: { name: 'Laptop Asus ROG' },
-    update: {},
-    create: {
-      name: 'Laptop Asus ROG',
-      description: 'Laptop gaming performa tinggi',
-      isActive: true,
-      items: {
-        create: [
-          { productName: 'Laptop ROG Strix G16', quantity: 5, price: 18000000 },
-          { productName: 'Mouse ROG Gladius', quantity: 10, price: 850000 },
-          { productName: 'Keyboard ROG Falchion', quantity: 8, price: 1200000 },
-        ],
-      },
+async function main(): Promise<void> {
+  console.log('🌱 Seeding database...');
+
+  // ==========================
+  // Admin User
+  // ==========================
+  const hashedPassword = await bcrypt.hash('admin123', 10);
+
+  await prisma.users.create({
+    data: {
+      name: 'Administrator',
+      email: 'admin@wms.com',
+      password: hashedPassword,
+      role: Role.ADMIN,
     },
-    include: { items: true },
   });
 
-  // Seed Example 2
-  const example2 = await prisma.example.upsert({
-    where: { name: 'Printer Epson L3210' },
-    update: {},
-    create: {
-      name: 'Printer Epson L3210',
-      description: 'Printer multifungsi untuk kantor',
-      isActive: true,
-      items: {
-        create: [
-          { productName: 'Printer Epson L3210', quantity: 3, price: 3500000 },
-          { productName: 'Tinta Botol 664', quantity: 20, price: 75000 },
-        ],
-      },
+  // ==========================
+  // Categories
+  // ==========================
+  const elektronik = await prisma.categories.create({
+    data: {
+      name: 'Elektronik',
+      description: 'Produk elektronik',
     },
-    include: { items: true },
   });
 
-  // Seed Example 3
-  const example3 = await prisma.example.upsert({
-    where: { name: 'Monitor Samsung 24 inch' },
-    update: {},
-    create: {
-      name: 'Monitor Samsung 24 inch',
-      description: 'Monitor LED full HD',
-      isActive: false,
-      items: {
-        create: [
-          { productName: 'Samsung Odyssey G3 24"', quantity: 7, price: 2800000 },
-        ],
-      },
+  const furniture = await prisma.categories.create({
+    data: {
+      name: 'Furniture',
+      description: 'Perabot rumah',
     },
-    include: { items: true },
   });
 
-  console.log('✅ Seeding selesai! Data yang dibuat:');
-  console.log({ example1, example2, example3 });
+  const atk = await prisma.categories.create({
+    data: {
+      name: 'ATK',
+      description: 'Alat Tulis Kantor',
+    },
+  });
+
+  // ==========================
+  // Locations
+  // ==========================
+  const rakA1 = await prisma.locations.create({
+    data: {
+      name: 'Rak A1',
+      code: 'A1',
+    },
+  });
+
+  const rakA2 = await prisma.locations.create({
+    data: {
+      name: 'Rak A2',
+      code: 'A2',
+    },
+  });
+
+  const gudangB1 = await prisma.locations.create({
+    data: {
+      name: 'Gudang B1',
+      code: 'B1',
+    },
+  });
+
+  // ==========================
+  // Products
+  // ==========================
+  await prisma.products.createMany({
+    data: [
+      {
+        name: 'Laptop ASUS',
+        sku: 'SKU001',
+        description: 'Laptop ASUS',
+        stock: 20,
+        minimumStock: 5,
+        categoryId: elektronik.id,
+        locationId: rakA1.id,
+      },
+      {
+        name: 'Mouse Logitech',
+        sku: 'SKU002',
+        description: 'Mouse Wireless',
+        stock: 50,
+        minimumStock: 10,
+        categoryId: elektronik.id,
+        locationId: rakA1.id,
+      },
+      {
+        name: 'Meja Kantor',
+        sku: 'SKU003',
+        description: 'Meja kerja',
+        stock: 10,
+        minimumStock: 2,
+        categoryId: furniture.id,
+        locationId: rakA2.id,
+      },
+      {
+        name: 'Kursi Kantor',
+        sku: 'SKU004',
+        description: 'Kursi ergonomis',
+        stock: 15,
+        minimumStock: 3,
+        categoryId: furniture.id,
+        locationId: gudangB1.id,
+      },
+      {
+        name: 'Pulpen',
+        sku: 'SKU005',
+        description: 'Pulpen Biru',
+        stock: 200,
+        minimumStock: 20,
+        categoryId: atk.id,
+        locationId: gudangB1.id,
+      },
+    ],
+  });
+
+  console.log('✅ Database seeded successfully!');
 }
 
 main()
-  .catch((e) => {
-    console.error('❌ Error saat seeding:', e);
+  .catch((error: unknown) => {
+    console.error(error);
     process.exit(1);
   })
   .finally(async () => {
