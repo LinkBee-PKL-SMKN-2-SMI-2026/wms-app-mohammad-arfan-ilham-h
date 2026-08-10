@@ -19,16 +19,12 @@ import {
 
 const router = Router();
 
-// Create (Admin only)
 router.post('/', authenticate, authorize('ADMIN'), validate(CreateCategorySchema), createCategory);
 
-// Read All (All logged in users)
 router.get('/', authenticate, validate(GetAllCategorySchema), getAllCategories);
 
-// Read By ID (All logged in users)
 router.get('/:id', authenticate, validate(GetCategoryByIdSchema), getCategoryById);
 
-// Update (Admin only)
 router.put(
   '/:id',
   authenticate,
@@ -37,7 +33,6 @@ router.put(
   updateCategory,
 );
 
-// Delete (Admin only)
 router.delete(
   '/:id',
   authenticate,
