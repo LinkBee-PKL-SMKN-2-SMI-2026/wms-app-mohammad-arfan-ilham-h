@@ -4,6 +4,8 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "bundle:docs": "bunx @redocly/cli bundle docs/spec/index.yaml -o docs/bundle/openapi.yaml",
+    "docs": "cd docs/bundle && bunx serve",
     "dev": "bun --watch ./src/app/index.ts",
     "start": "bun ./src/app/index.ts",
     "build": "bun build ./src/app/index.ts --outdir ./dist",
